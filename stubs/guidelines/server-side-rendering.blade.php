@@ -19,8 +19,8 @@ During SSR, code runs in **Node.js**. Do not assume these browser APIs exist or 
 ## Safe Patterns
 
 - **`onMounted(() => { ... })`** — only runs in the browser. Put all browser-dependent logic here (e.g. reading `window.innerWidth`).
-- **Guard in composables/utilities:** `const isBrowser = typeof window !== 'undefined'; if (isBrowser) { ... }`.
-- **Browser-only libraries:** call `import()` inside `onMounted` if the library accesses the DOM at import time. Neither a dynamic import nor `defineAsyncComponent()` alone prevents SSR from loading the module.
+- **Guard browser API calls** in composables and utilities with `typeof window !== 'undefined'`. Do not use this check to choose the initial markup.
+- **Browser-only libraries:** call `import()` inside `onMounted` if the library accesses the DOM at import time. Imports executed at module scope or during setup also run on the server. An async component can still load during SSR if it is rendered.
 - **Browser-only components:** pair `const Editor = defineAsyncComponent(() => import('@/components/Editor.vue'))` with `const isMounted = ref(false); onMounted(() => { isMounted.value = true });` and render `<Editor v-if="isMounted" />`. The server and initial client render both skip the component.
 
 ## Hydration Mismatches — Fix the Right Layer

@@ -1,5 +1,3 @@
-=== multitenancy/core rules ===
-
 ## Laravel Multitenancy (Spatie)
 
 This project uses Spatie Laravel Multitenancy v4 with a single database configuration. Documentation: https://spatie.be/docs/laravel-multitenancy/v4/introduction
@@ -8,14 +6,15 @@ This project uses Spatie Laravel Multitenancy v4 with a single database configur
 
 - **Single Database Setup**: All tenants share the same database, differentiated by `tenant_id` columns
 - **Domain/Subdomain Tenant Resolution**: Uses `DomainOrSubdomainTenantFinder` to determine current tenant
-- **Cache Prefixing**: Enabled via `PrefixCacheTask` to isolate tenant data in cache
+- **Cache Prefixing**: If `PrefixCacheTask` is enabled, verify that the configured cache store honors the prefix by testing the same key under two tenants.
 
 ## Tenant-Aware Models
 
 ### BelongsToTenant Trait
-- **Use for all tenant-scoped models**: Any model that should be filtered by tenant must use the `BelongsToTenant` trait
-- **Automatic tenant scoping**: Models are automatically filtered to the current tenant's data
-- **Auto-assignment**: New models automatically get the current tenant's ID when created
+`BelongsToTenant` is an application convention, not a scope supplied by Spatie. Check the implementation before relying on it for directly tenant-owned models.
+
+- **Tenant scoping**: Filter ordinary queries to the current tenant. Fail closed when context is missing rather than returning every tenant's data.
+- **Ownership**: Assign missing ownership on create from the active tenant, reject conflicting owners and prevent ordinary updates from moving records between tenants.
 
 <code-snippet name="Model with Tenant Awareness" lang="php">
 <?php
@@ -28,13 +27,10 @@ use Illuminate\Database\Eloquent\Model;
 class YourModel extends Model
 {
     use BelongsToTenant;
-
-    // Model automatically scoped to current tenant
-    // tenant_id automatically set on creation
 }
 </code-snippet>
 
-### Available Scopes
+### Typical Application-Defined Scopes
 - **`withoutTenantScope()`**: Remove tenant filtering for admin operations or cross-tenant queries
 - **`forTenant(Tenant $tenant)`**: Query specific tenant's data
 
