@@ -60,6 +60,9 @@ After changing DTOs, ALWAYS regenerate types: `php artisan typescript:transform`
 
 ALWAYS import generated types from `resources/js/types/generated.ts` on the frontend. NEVER create custom types when a generated DTO exists.
 
+- With the kit's `TypeScriptTransformerServiceProvider` and `FlatExportWriter`, `generated.ts` is generated output. Change the DTO or transformer configuration and regenerate; never hand-edit the output or transformer manifest.
+- Prefer the short alias exported for the intended DTO (e.g. `UserResponse`). When adding a DTO with an existing short name, recheck imports after regeneration: the plain alias can switch namespaces without breaking compilation. Use the disambiguated or fully qualified export when needed.
+
 See: [Transforming to TypeScript](https://spatie.be/docs/laravel-data/v4/advanced-usage/typescript)
 
 ## Key Docs

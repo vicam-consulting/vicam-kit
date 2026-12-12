@@ -1,6 +1,6 @@
 # Multitenancy (Path-Based)
 
-Uses `spatie/laravel-multitenancy` with **path-based** tenancy (URL prefix `/{tenant}/`, not subdomains). Single shared database; isolation via `tenant_id` foreign keys + query scoping.
+Uses `spatie/laravel-multitenancy` with **path-based** tenancy (URL prefix `/{tenant}/`, not subdomains). Single shared database; isolation via `tenant_id` foreign keys + query scoping. `Tenant`, `{tenant}`, `tenant_id` and the helper names below are examples. Use the consuming application's model, route parameters, columns and helpers.
 
 ## Core Concepts
 
@@ -15,18 +15,21 @@ Uses `spatie/laravel-multitenancy` with **path-based** tenancy (URL prefix `/{te
 
 ## `tenant` Middleware (`SetTenantFromPath`)
 
-Registered in `bootstrap/app.php` as `'tenant' => SetTenantFromPath::class`. On each request it:
+The kit does not install this middleware. Check the application's registration in `bootstrap/app.php` and its route groups. A typical `SetTenantFromPath` middleware:
 1. Resolves `{tenant}` by slug
 2. Validates the authenticated user is a tenant member (403 if not)
-3. Calls `$tenant->makeCurrent()`
-4. Updates the user's stored tenant preference if they switched tenants
-5. Calls `forgetParameter('tenant')` so the Tenant model is **not** injected as the first controller arg
+3. Runs the remaining request inside `$tenant->execute(...)` so the previous context is restored even on exceptions
+4. Inside that scope, updates the user's stored tenant preference if they switched tenants
+5. Calls `forgetParameter('tenant')` only for route groups whose controllers omit the tenant parameter
 
 ## `BelongsToTenant` Trait
 
-Location: `App\Models\Concerns\BelongsToTenant`. Apply to any model with a `tenant_id` column that should be isolated per tenant. Provides:
-- Global scope filtering by `Tenant::current()` (no-op when no tenant active)
-- Auto-assigns `tenant_id` on create
+`App\Models\Concerns\BelongsToTenant` is an application convention, not a scope installed by Spatie. Check the implementation before relying on it. For models owned directly by a tenant, design for these guarantees:
+- Scope ordinary queries to `Tenant::current()` and fail closed if context is missing. Missing context must not mean access to every tenant.
+- Assign missing ownership on create from the active tenant, reject conflicting owners and prevent ordinary updates from moving records between tenants.
+
+Typical application-defined helpers:
+
 - `scopeWithoutTenantScope()` — cross-tenant queries
 - `scopeForTenant(Tenant $tenant)` — query a specific tenant
 - `tenant()` BelongsTo relationship
@@ -37,17 +40,17 @@ Do **not** apply to models reached through already-scoped parents (e.g. line ite
 
 - **Controllers** inside the `{tenant}` group: use `Tenant::current()` for tenant logic. With `BelongsToTenant`, explicit `where('tenant_id', ...)` is only needed for special cases.
 - **Policies:** use null-safe `Tenant::current()?->id` for ownership checks — decouples authz from the user's stored tenant preference.
-- **Actions:** tenant-scoped creates use `Tenant::current()->id`. For flows that may lack tenant context (public endpoints, webhooks), fall back: `Tenant::current()?->id ?? $parent->tenant_id`.
+- **Actions:** require an active tenant for ordinary work. At public, webhook or maintenance entry points, first verify authority over the specific owner, then run the operation inside `$owner->execute(...)`. Never let an unrelated ambient tenant override that owner. Limit explicit cross-tenant queries to the authorized lookup or scan.
 
 ## Queued Jobs
 
-Tenant-aware by default (`queues_are_tenant_aware_by_default: true` in `config/multitenancy.php`). Spatie captures `Tenant::current()->id` at dispatch and restores it before `handle()`. No special trait or interface needed — `ShouldQueue` + `Queueable` is sufficient.
+Check `queues_are_tenant_aware_by_default` in `config/multitenancy.php`, the `TenantAware` / `NotTenantAware` interfaces and the `tenant_aware_jobs` / `not_tenant_aware_jobs` lists. Spatie's default queue action restores the captured tenant before `handle()` and rejects tenant-aware jobs with no tenant ID.
 
-**Critical gotcha — public routes:** jobs dispatched from public (non-tenant-prefixed) routes have no `tenant` middleware. Call `$model->tenant->makeCurrent()` inside the action **before** dispatching events/jobs.
+**Public routes and maintenance:** dispatch tenant-aware work inside the authorized owner's scope. Use a statement body for `Job::dispatch(...)` inside `execute()`. An arrow function implicitly returns the pending dispatch, so the job may be queued after the previous tenant is restored. Follow the application's transaction and queue delivery rules.
 
 ## Cache Isolation
 
-`PrefixCacheTask` (in `switch_tenant_tasks`) auto-prefixes cache keys with `tenant_id_{id}` when a tenant is active. No manual prefixing needed.
+If `PrefixCacheTask` is enabled in `switch_tenant_tasks`, verify that the cache store in use honors the configured prefix. Test the same key under two tenants rather than assuming all stores are isolated.
 
 ## Frontend
 
@@ -60,10 +63,10 @@ Login, registration, and invitation acceptance redirect to `route('dashboard.red
 ## Testing
 
 - Add a `tenantUrl(Tenant $tenant, string $path)` helper in `tests/Pest.php` for tenant-scoped test URLs.
-- Call `$tenant->makeCurrent()` before any operation that reads `Tenant::current()` — job dispatch, policy checks, model creation via `BelongsToTenant`.
+- Set the test's default tenant with `$tenant->makeCurrent()` before tenant-dependent work. For fixtures belonging to another tenant, use its `execute()` callback; the default is restored on return.
 - Call `Tenant::forgetCurrent()` in `afterEach` to prevent tenant state leaking between tests.
-- Cross-tenant access returns **403** (policy denies), not 404 (scope hides), because route model binding resolves by ID regardless of scope.
-- `BelongsToTenant` creating hook auto-assigns `tenant_id` — if you set an explicit `tenant_id` on a factory, call `makeCurrent()` AFTER creating fixtures so it isn't overwritten.
+- Assert the application's cross-tenant denial contract: binding may hide the record (404) or a policy may deny access (403). Verify no mutation occurred.
+- Test missing context, conflicting ownership, restoration after both success and exceptions, and dispatch under the intended tenant.
 
 <code-snippet name="Job test tenant setup" lang="php">
 beforeEach(function () {
