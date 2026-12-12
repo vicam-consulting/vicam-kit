@@ -12,7 +12,7 @@ Deployed with **Inertia v3 SSR enabled**. All frontend code must be SSR-compatib
 
 ## Browser APIs Are Unavailable During SSR
 
-During SSR, code runs in **Node.js**. The following do NOT exist on the server and will crash SSR if accessed at module scope:
+During SSR, code runs in **Node.js**. Do not assume these browser APIs exist or behave like they do in a browser:
 
 `window`, `document`, `navigator`, `localStorage`, `sessionStorage`, `HTMLElement`, `IntersectionObserver`, `ResizeObserver`, `MutationObserver`, `requestAnimationFrame`, `matchMedia`, `getComputedStyle`, `history`, `location`, `alert`, `confirm`, `prompt`.
 
@@ -20,8 +20,8 @@ During SSR, code runs in **Node.js**. The following do NOT exist on the server a
 
 - **`onMounted(() => { ... })`** — only runs in the browser. Put all browser-dependent logic here (e.g. reading `window.innerWidth`).
 - **Guard in composables/utilities:** `const isBrowser = typeof window !== 'undefined'; if (isBrowser) { ... }`.
-- **Dynamic imports** for browser-only libraries that access the DOM at import time (signature pads, chart libs, WYSIWYG editors): `defineAsyncComponent(() => import('@/components/SignaturePad.vue'))`.
-- **Client-only rendering:** `const isMounted = ref(false); onMounted(() => isMounted.value = true);` then `<div v-if="isMounted">...</div>`.
+- **Browser-only libraries:** call `import()` inside `onMounted` if the library accesses the DOM at import time. Neither a dynamic import nor `defineAsyncComponent()` alone prevents SSR from loading the module.
+- **Browser-only components:** pair `const Editor = defineAsyncComponent(() => import('@/components/Editor.vue'))` with `const isMounted = ref(false); onMounted(() => { isMounted.value = true });` and render `<Editor v-if="isMounted" />`. The server and initial client render both skip the component.
 
 ## Hydration Mismatches — Fix the Right Layer
 
@@ -31,7 +31,7 @@ During SSR, code runs in **Node.js**. The following do NOT exist on the server a
 
 ## Common Pitfalls
 
-- **Third-party libraries** — verify SSR-safety or dynamic-import them.
+- **Shared state** — SSR workers reuse modules across requests. Create stores and other mutable user state per request, never in module-level singletons or shared caches.
 - **Global event listeners** — add in `onMounted`, clean up in `onUnmounted`. Never at module scope.
 - **Template refs** — `null` during SSR; access only inside `onMounted` or later.
 - **`watch` with `immediate: true`** — guard any browser API calls inside the callback.

@@ -1,5 +1,3 @@
-=== vue/core rules ===
-
 ## Vue.js Best Practices
 
 Vue 3 + TypeScript + Inertia v3 + shadcn/ui.

@@ -1,24 +1,25 @@
 ## Do Things the Laravel Way
 
-- Use `php artisan make:` commands to create new files (i.e. migrations, controllers, models, etc.). You can list available Artisan commands using the `list-artisan-commands` tool.
+- Use `php artisan make:` commands to create migrations, controllers, models, etc. Check `php artisan list` for available commands and the command's `--help` for options.
 - If you're creating a generic PHP class, use `artisan make:class`.
 - Pass `--no-interaction` to all Artisan commands to ensure they work without user input. You should also pass the correct `--options` to ensure correct behavior.
 
 ### Database
 - Always use proper Eloquent relationship methods with return type hints. Prefer relationship methods over raw queries or manual joins.
 - Use Eloquent models and relationships before suggesting raw database queries
-- Avoid `DB::`; prefer `Model::query()`. Generate code that leverages Laravel's ORM capabilities rather than bypassing them.
+- Prefer `Model::query()` for ordinary queries. Use `DB::transaction()` for atomic changes and `lockForUpdate()` inside the transaction when concurrent updates must be serialized.
 - Generate code that prevents N+1 query problems by using eager loading.
 - Use Laravel's query builder for very complex database operations.
 
 ### Model Creation
-- When creating new models, create useful factories and seeders for them too. Ask the user if they need any other things, using `list-artisan-commands` to check the available options to `php artisan make:model`.
+- When creating new models, create useful factories and seeders for them too. Check `php artisan make:model --help` for generation options.
 
-### APIs & Eloquent Resources
-- For APIs, default to using Eloquent API Resources and API versioning unless existing API routes do not, then you should follow existing application convention.
+### APIs
+- If the optional `laravel-data-api` guideline is installed, follow its API request and response DTO conventions. Use `spatie/laravel-query-builder` for GET endpoints with public query parameters; mutations do not require it.
+- Otherwise, follow the project's API conventions. For new APIs without an established convention, default to Eloquent API Resources and API versioning.
 
 ### Controllers & Validation
-- Always create Spatie Laravel Data Transfer Object (DTO) classes for validation rather than inline validation in controllers. Include both validation rules and custom error messages.
+- In projects using Spatie Laravel Data, validate input with request DTOs rather than inline controller validation. Add custom rules and messages when the inferred defaults are insufficient.
 
 ### Queues
 - Use queued jobs for time-consuming operations with the `ShouldQueue` interface.

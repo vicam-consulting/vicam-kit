@@ -30,6 +30,8 @@ See: [Creating a cast](https://spatie.be/docs/laravel-data/v4/advanced-usage/cre
 
 ALWAYS replace FormRequest classes with laravel-data **Request DTOs**. Inject directly into controllers for auto-validation.
 
+The kit's `config/data.php` uses `ValidationStrategy::OnlyRequests`. `CreateUserRequest::from($payload)` does not automatically validate an arbitrary array. Use `CreateUserRequest::validateAndCreate($payload)` for unvalidated array input.
+
 <code-snippet name="Input DTO with validation" lang="php">
 class CreateUserRequest extends Data
 {
