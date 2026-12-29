@@ -38,8 +38,8 @@
 
 ## Naming
 
-- Request bodies: camelCase keys (Laravel Data Request DTOs).
-- Response DTOs: camelCase output keys.
+- A property's name IS its key (see DTO property naming): camelCase properties for a camelCase API, snake_case properties for a snake_case API. Follow the API's existing convention; default to camelCase.
+- Keep one case across the API's request and response keys.
 - QueryBuilder params: QueryBuilder conventions — `filter[...]`, `sort`, `include`.
 
 ## Controller Patterns
