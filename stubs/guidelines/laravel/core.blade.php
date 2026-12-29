@@ -16,7 +16,7 @@
 
 ### APIs
 - If the optional `laravel-data-api` guideline is installed, follow its API request and response DTO conventions. Use `spatie/laravel-query-builder` for GET endpoints with public query parameters; mutations do not require it.
-- Otherwise, follow the project's API conventions. For new APIs without an established convention, default to Eloquent API Resources and API versioning.
+- Otherwise, follow the project's API conventions. For new APIs without an established convention, use versioned routes, and answer with Spatie Laravel Data response DTOs if the project uses that package, otherwise with Eloquent API Resources.
 
 ### Controllers & Validation
 - In projects using Spatie Laravel Data, validate input with request DTOs rather than inline controller validation. Add custom rules and messages when the inferred defaults are insufficient.

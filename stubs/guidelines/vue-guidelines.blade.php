@@ -16,7 +16,8 @@ Vue 3 + TypeScript + Inertia v3 + shadcn/ui.
 
 ## Styling
 
-- Maintain dark mode on every styled element via `dark:` prefixes.
+- Use the theme colour tokens (shadcn's `bg-card`, `text-muted-foreground`, `border-border`… and any the application adds). They switch between light and dark by themselves, so they need no `dark:` class.
+- Use `dark:` only where no token fits. Never repeat the light value in a `dark:` class, unless it has to override a `dark:` class of the component it is passed to.
 - Follow existing patterns in the codebase.
 
 ## Dates & Time

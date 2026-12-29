@@ -64,17 +64,6 @@ Login, registration, and invitation acceptance redirect to `route('dashboard.red
 
 - Add a `tenantUrl(Tenant $tenant, string $path)` helper in `tests/Pest.php` for tenant-scoped test URLs.
 - Set the test's default tenant with `$tenant->makeCurrent()` before tenant-dependent work. For fixtures belonging to another tenant, use its `execute()` callback; the default is restored on return.
-- Call `Tenant::forgetCurrent()` in `afterEach` to prevent tenant state leaking between tests.
+- Don't add a `Tenant::forgetCurrent()` cleanup hook. Laravel builds a new application for every test, so the current tenant does not carry over.
 - Assert the application's cross-tenant denial contract: binding may hide the record (404) or a policy may deny access (403). Verify no mutation occurred.
 - Test missing context, conflicting ownership, restoration after both success and exceptions, and dispatch under the intended tenant.
-
-<code-snippet name="Job test tenant setup" lang="php">
-beforeEach(function () {
-    $this->user = User::factory()->create();
-    $this->user->defaultTenant->makeCurrent();
-});
-
-afterEach(function () {
-    Tenant::forgetCurrent();
-});
-</code-snippet>
