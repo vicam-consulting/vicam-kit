@@ -15,8 +15,8 @@
 CORRECT: `public Lazy|UserResponse $user`  
 WRONG: `public UserResponse|Lazy $user`
 
-CORRECT: `/** @var Lazy|DataCollection<int, CaseNoteResponse> */`  
-WRONG: `/** @var DataCollection<int, CaseNoteResponse>|Lazy */`
+CORRECT: `/** @var Lazy|DataCollection<int, ItemNoteResponse> */`  
+WRONG: `/** @var DataCollection<int, ItemNoteResponse>|Lazy */`
 
 ## Custom Transformations (Casts & Transformers)
 
@@ -38,8 +38,8 @@ class CreateUserRequest extends Data
     public function __construct(
         public string $email,
         public ?string $role,
-        /** @var array<int> */ 
-        public array $funeralHomeIds,
+        /** @var array<int> */
+        public array $itemIds,
     ) {}
 }
 </code-snippet>
@@ -53,8 +53,9 @@ See: [Request to data object](https://spatie.be/docs/laravel-data/v4/as-a-data-t
 
 ## Property Naming
 
-- Request DTOs MUST input camelCase keys (auto-configured in `config/data.php`)
-- Response DTOs MUST output camelCase keys (auto-configured in `config/data.php`)
+- A property's name IS its key, for input and output: `config/data.php` maps no names. Name the property as the key should read, and don't add `#[MapName]` to say the same thing again.
+- Web and Inertia DTOs MUST use camelCase properties.
+- Use `#[MapInputName]` / `#[MapOutputName]` only where the key can't be the property name (e.g. `filter.status`).
 
 ## TypeScript Generation
 
